@@ -1,18 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const origin = process.env.FOODIE_URL || 'http://localhost:3000';
-test('44512 demo returns nutrition recommendations and its sourced map center', async () => {
+test('44512 returns nearby nutrition recommendations and its sourced map center', async () => {
   const [status, data] = await search({ ...base, zip: '44512' });
   assert.equal(status, 200);
   assert.equal(data.coverage.supported, true);
   assert.equal(data.coverage.city, 'Youngstown, OH');
-  assert.ok(data.demo.length > 0);
+  assert.ok(data.nearby.length > 0);
   assert.equal(data.strict.length, 0);
   const map = await (await fetch(origin + '/api/map?zip=44512&radius=10&chains=')).json();
   assert.equal(map.status, 'ok');
   assert.equal(map.center.latitude, 41.0252);
   assert.equal(map.center.longitude, -80.6687);
 });
+test('a ZIP outside the original demo shares one branch set between results and map', async () => {
+  const [status, data] = await search({ ...base, zip: '90210' });
+  assert.equal(status, 200);
+  assert.equal(data.map.status, 'ok');
+  assert.equal(data.coverage.city, 'Beverly Hills, CA');
+  assert.ok(data.nearby.length > 0);
+  for (const meal of [...data.nearby, ...data.near]) {
+    assert.ok(meal.distance <= base.radius);
+    assert.ok(data.map.branches.some((branch) =>
+      branch.id === meal.location.id && branch.restaurantId === meal.restaurantId));
+  }
+});
+
 test('map API validates filters and returns a ZIP center without requesting unrelated chains', async () => {
   const bad = await fetch(origin + '/api/map?zip=02108&radius=900&chains=panda');
   assert.equal(bad.status, 400);
@@ -56,9 +69,9 @@ test('calories-only end to end with real DB', async () => {
   const [status, data] = await search(base);
   assert.equal(status, 200);
   assert.equal(data.coverage.city, 'Boston, MA');
-  assert.ok(data.demo.length > 0);
+  assert.ok(data.nearby.length > 0);
   assert.equal(data.strict.length, 0);
-  for (const m of data.demo)
+  for (const m of data.nearby)
     assert.ok(m.totals.calories >= 500 && m.totals.calories <= 700);
 });
 test('all optional constraints, unknown exclusion, multiple categories', async () => {
@@ -71,8 +84,8 @@ test('all optional constraints, unknown exclusion, multiple categories', async (
     fat: { value: 25, mode: 'max' },
   });
   assert.equal(status, 200);
-  assert.ok(data.demo.length > 0);
-  for (const m of data.demo) {
+  assert.ok(data.nearby.length > 0);
+  for (const m of data.nearby) {
     assert.ok(
       m.totals.protein >= 30 &&
         m.totals.carbs <= 80 &&
@@ -84,28 +97,28 @@ test('all optional constraints, unknown exclusion, multiple categories', async (
     );
   }
 });
-test('unsupported ZIP, invalid ZIP and explicit zero', async () => {
-  const [ok, missing] = await search({ ...base, zip: '90210' });
+test('unmapped ZIP, invalid ZIP and explicit zero', async () => {
+  const [ok, missing] = await search({ ...base, zip: '00000' });
   assert.equal(ok, 200);
   assert.equal(missing.coverage.supported, false);
-  assert.equal(missing.demo.length, 0);
+  assert.equal(missing.nearby.length, 0);
   assert.equal((await search({ ...base, zip: '2108' }))[0], 400);
   const [, zero] = await search({
     ...base,
     protein: { value: 0, mode: 'max' },
   });
-  assert.equal(zero.demo.length, 0);
+  assert.equal(zero.nearby.length, 0);
   assert.ok(zero.near.length > 0);
 });
 
 test('explicit bounds preserve inclusive exact calorie matches and allow zero', async () => {
   const [status, exact] = await search({ ...base, calories: { min: 500, max: 500 } });
   assert.equal(status, 200);
-  assert.ok(exact.demo.some((m) => m.id === 'f-double-nuggets'));
-  assert.ok(exact.demo.every((m) => m.totals.calories === 500));
+  assert.ok(exact.nearby.some((m) => m.id === 'f-double-nuggets'));
+  assert.ok(exact.nearby.every((m) => m.totals.calories === 500));
   const [zeroStatus, zero] = await search({ ...base, calories: { min: 0, max: 0 } });
   assert.equal(zeroStatus, 200);
-  assert.equal(zero.demo.length, 0);
+  assert.equal(zero.nearby.length, 0);
   assert.ok(zero.near.length > 0);
 });
 test('API rejects missing, reversed, nonnumeric, fractional and mixed calorie bounds', async () => {
@@ -123,6 +136,6 @@ test('legacy requests keep equivalent results to explicit default calorie bounds
   const [legacyStatus, legacy] = await search({ ...base, calories: { value: 600, mode: 'range', tolerance: 100 } });
   assert.equal(boundsStatus, 200);
   assert.equal(legacyStatus, 200);
-  for (const group of ['strict', 'demo', 'near'])
+  for (const group of ['nearby', 'near'])
     assert.deepEqual(legacy[group].map((m) => m.id), bounds[group].map((m) => m.id));
 });

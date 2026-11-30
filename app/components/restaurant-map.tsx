@@ -50,37 +50,15 @@ function MapCanvas({ data, zip, radius }: { data: MapResult; zip: string; radius
   </>;
 }
 
-export function RestaurantMap({ zip, radius, chains }: { zip: string; radius: number; chains: string }) {
-  const [data, setData] = useState<MapResult | null>(null);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null); setError('');
-    const params = new URLSearchParams({ zip, radius: String(radius), chains });
-    fetch(`/api/map?${params}`, { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw Error('Map lookup is unavailable. Please try again.');
-      return response.json() as Promise<MapResult>;
-    }).then(result => { if (!controller.signal.aborted) setData(result); }).catch(() => {
-      if (!controller.signal.aborted) setError('Map lookup is unavailable. Please try again.');
-    });
-    return () => controller.abort();
-  }, [zip, radius, chains, attempt]);
+export function RestaurantMap({ zip, radius, data }: { zip: string; radius: number; data: MapResult }) {
   return <section className="restaurant-map-panel" aria-labelledby="restaurant-map-title">
     <div className="map-heading"><div><h2 id="restaurant-map-title">Find a restaurant</h2>
       <p>Near ZIP {zip} · {radius}-mile radius from the ZIP center</p></div>
       <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${zip} USA` })}`}>Open area in Google Maps ↗</a>
     </div>
-    {!data && !error && <p role="status">Loading map and restaurant locations…</p>}
-    {data?.center && <MapCanvas data={data} zip={zip} radius={radius} />}
-    {(error || data?.status === 'zip-unavailable' || data?.status === 'branches-unavailable') && <div role="status">
-      <p>{error || (data?.center ? 'The ZIP center is shown, but restaurant locations are temporarily unavailable.' : 'The ZIP location service is temporarily unavailable.')}</p>
-      <button onClick={() => setAttempt(v => v + 1)}>Retry map lookup</button>
-    </div>}
-    {data?.status === 'unknown-zip' && <p>No map center was found for this ZIP. Check the ZIP or open the area in Google Maps.</p>}
-    {data?.status === 'ok' && !data.branches.length && <p>{chains ? 'No mapped locations for these restaurants were found within your radius. This does not prove there are no branches nearby.' : 'No restaurant recommendations to pin for these filters. The map shows your ZIP area.'}</p>}
-    {!!data?.branches.length && <>
-      <p className="hint">{data.branches.length} mapped locations for the restaurants in your results. Zoom in to separate nearby pins, or use the address list below. Pins include restaurants from near matches. Locations are community-maintained; confirm hours and meal availability before traveling.</p>
+    {data.center && <MapCanvas data={data} zip={zip} radius={radius} />}
+    {!!data.branches.length && <>
+      <p className="hint">{data.branches.length} mapped locations for chains in the meal catalog. Zoom in to separate nearby pins, or use the address list below. Locations are community-maintained; confirm hours and meal availability before traveling.</p>
       <details className="map-location-list"><summary>Restaurant addresses & directions ({data.branches.length})</summary>
         <ol>{data.branches.map((branch, index) => <li key={branch.id}>
           <strong>{index + 1}. {branch.name}</strong><span>{branch.address}</span>

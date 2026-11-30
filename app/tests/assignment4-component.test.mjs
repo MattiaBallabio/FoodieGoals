@@ -13,7 +13,7 @@ const migration = readFileSync(
   new URL('../drizzle/0000_curved_tag.sql', import.meta.url),
   'utf8',
 );
-const restaurantId = 'fixture-kitchen';
+const restaurantId = 'panda';
 const restaurantName = 'Fixture Kitchen';
 const filters = {
   calories: { min: 500, max: 700 },
@@ -29,7 +29,7 @@ function createCatalog(t) {
     delete env.DB;
     sqlite.close();
   });
-  t.mock.method(globalThis, 'fetch', () => {
+  const fetcher = t.mock.method(globalThis, 'fetch', () => {
     assert.fail('Component tests must not issue network requests');
   });
   sqlite.exec(migration);
@@ -42,7 +42,7 @@ function createCatalog(t) {
     all: async () => ({ results: sqlite.prepare(sql).all() }),
   }));
   env.DB = { prepare };
-  return { sqlite, prepare };
+  return { sqlite, prepare, fetcher };
 }
 
 function addMeal(sqlite, id, parts, categories = ['Chicken']) {
@@ -84,8 +84,18 @@ function search(criteria) {
   );
 }
 
-test('C01 search returns ranked demo meals for a supported ZIP', async (t) => {
-  const { sqlite, prepare } = createCatalog(t);
+test('C01 search returns ranked nearby meals and shared map data outside the old demo ZIPs', async (t) => {
+  const { sqlite, prepare, fetcher } = createCatalog(t);
+  fetcher.mock.mockImplementation(async (url) => {
+    if (String(url).endsWith('/90210')) {
+      return Response.json({ places: [{ latitude: '34.1', longitude: '-118.4', 'place name': 'Beverly Hills', 'state abbreviation': 'CA' }] });
+    }
+    assert.match(String(url), /overpass/);
+    return Response.json({ elements: [{
+      type: 'node', id: 1, lat: 34.1, lon: -118.4,
+      tags: { amenity: 'fast_food', brand: 'Panda Express' },
+    }] });
+  });
   addMeal(sqlite, 'edge', [{ quantity: 1, nutrients: { calories: 500 } }]);
   addMeal(sqlite, 'center', [{ quantity: 1, nutrients: { calories: 600 } }]);
   addMeal(sqlite, 'low', [{ quantity: 1, nutrients: { calories: 490 } }]);
@@ -96,15 +106,20 @@ test('C01 search returns ranked demo meals for a supported ZIP', async (t) => {
     ['Burgers'],
   );
 
-  const response = await search({});
+  const [response, other] = await Promise.all([
+    search({ zip: '90210' }),
+    search({ zip: '90210', calories: { min: 550, max: 650 } }),
+  ]);
   const result = await response.json();
+  assert.deepEqual((await other.json()).nearby.map(({id}) => id), ['center']);
 
   assert.equal(response.status, 200);
   assert.equal(result.coverage.supported, true);
-  assert.equal(result.coverage.city, 'Boston, MA');
+  assert.equal(result.coverage.city, 'Beverly Hills, CA');
+  assert.equal(result.map.branches[0].id, result.nearby[0].location.id);
   assert.deepEqual(result.strict, []);
   assert.deepEqual(
-    result.demo.map(({ id }) => id),
+    result.nearby.map(({ id }) => id),
     ['center', 'edge'],
   );
   assert.deepEqual(
@@ -113,9 +128,10 @@ test('C01 search returns ranked demo meals for a supported ZIP', async (t) => {
   );
   assert.deepEqual(result.near[0].misses, [
     'calories: 490cal, 10cal below 500cal minimum',
-    'Location: no verified branch within your radius',
   ]);
   assert.ok(prepare.mock.callCount() > 0);
+  await search({ zip: '90210', sort: 'distance' });
+  assert.equal(fetcher.mock.callCount(), 2);
 });
 
 test('C02 search rejects invalid criteria before coverage or catalog reads', async (t) => {
@@ -133,25 +149,29 @@ test('C02 search rejects invalid criteria before coverage or catalog reads', asy
   assert.equal(prepare.mock.callCount(), 0);
 });
 
-test('C03 search returns empty groups for an unsupported ZIP without reading the catalog', async (t) => {
-  const { prepare } = createCatalog(t);
-
-  const response = await search({ zip: '90210' });
+test('C03 search returns empty groups for an unmapped ZIP without reading the catalog', async (t) => {
+  const { prepare, fetcher } = createCatalog(t);
+  fetcher.mock.mockImplementation(async () => new Response('', { status: 404 }));
+  const response = await search({ zip: '00000' });
   const result = await response.json();
-
   assert.equal(response.status, 200);
-  assert.deepEqual(result, {
-    coverage: {
-      supported: false,
-      zipCenter: null,
-      locations: [],
-      message:
-        'No location coverage for this ZIP yet. Try demo ZIP 44512, 10001, or 02108. We have not searched for nearby restaurants.',
-    },
-    strict: [],
-    demo: [],
-    near: [],
-  });
+  assert.equal(result.coverage.supported, false);
+  assert.equal(result.map.status, 'unknown-zip');
+  assert.deepEqual(result.nearby, []);
+  assert.deepEqual(result.near, []);
+  assert.equal(prepare.mock.callCount(), 0);
+});
+
+test('Empty branch data and provider outages return distinct statuses without reading the catalog', async (t) => {
+  const { prepare, fetcher } = createCatalog(t);
+  fetcher.mock.mockImplementation(async () => Response.json({ elements: [] }));
+  const empty = await (await search({ radius: 5 })).json();
+  fetcher.mock.mockImplementation(async () => new Response('', { status: 503 }));
+  const failed = await (await search({ radius: 25 })).json();
+  assert.equal(empty.map.status, 'ok');
+  assert.deepEqual(empty.nearby, []);
+  assert.equal(failed.map.status, 'branches-unavailable');
+  assert.deepEqual(failed.nearby, []);
   assert.equal(prepare.mock.callCount(), 0);
 });
 

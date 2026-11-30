@@ -301,8 +301,8 @@ export default function Home() {
       <p className="card-note">{meal.note}</p>
       {meal.distance !== null && meal.distance !== undefined ? (
         <p className="hint">
-          {meal.location.address} · Approx. {meal.distance.toFixed(1)} miles
-          from ZIP-code center
+          Nearest mapped branch · {meal.location.address} · {meal.distance.toFixed(1)} miles
+          from ZIP center
         </p>
       ) : (
         <p className="hint">Branch availability and distance unverified.</p>
@@ -572,7 +572,7 @@ export default function Home() {
                       }))}
                     />
                     <div className="notice" id="location-help">
-                      <b>Limited location demo</b>
+                      <b>Search by US ZIP code</b>
                       <p>
                         Try{' '}
                         <button
@@ -598,9 +598,7 @@ export default function Home() {
                         >
                           02108
                         </button>{' '}
-                        (Boston). Nutrition comes from official guides. The
-                        results map shows nearby mapped branches, but their
-                        meal availability is not verified.
+                        (Boston), or enter your own ZIP. We look for branches of the chains in our meal catalog within your selected radius.
                       </p>
                     </div>
                   </>
@@ -714,7 +712,7 @@ export default function Home() {
             {result.coverage.supported ? (
               <>
                 <p className="results-coverage">
-                  National-menu examples for {result.coverage.city}. Meal availability at individual branches is unverified.{' '}
+                  Showing catalog meals from chains mapped near {result.coverage.city}. Meal availability at individual branches is unverified.{' '}
                   <a href="#restaurant-map-title">Map and directions</a>
                 </p>
                 <div className="sort-row">
@@ -728,26 +726,21 @@ export default function Home() {
                       { value: 'protein', label: 'Highest protein' },
                       {
                         value: 'distance',
-                        label: result.strict.length ? 'Distance' : 'Distance (unavailable)',
-                        disabled: !result.strict.length,
+                        label: 'Nearest mapped branch',
+                        disabled: !result.map.branches.length,
                       },
                     ]}
                   />
                 </div>
-                {result.strict.length > 0 && (
-                  <>
-                    <h2>Strict matches · {result.strict.length}</h2>
-                    <div className="meal-grid">{sorted(result.strict).map(card)}</div>
-                  </>
-                )}
-                <h2>Nutrition matches · {result.demo.length}</h2>
-                {!result.demo.length && (
+                <h2>Nutrition matches · {result.nearby.length}</h2>
+                {!result.nearby.length && (
                   <div className="empty">
-                    No nutrition matches. Try editing your goals or categories;
-                    no filters were relaxed.
+                    {result.map.branches.length
+                      ? 'No meals from the mapped chains meet these filters. Try editing your goals or categories.'
+                      : 'No branches for the chains in our meal catalog were mapped within this radius. Try a larger radius or a nearby ZIP.'}
                   </div>
                 )}
-                <div className="meal-grid">{sorted(result.demo).map(card)}</div>
+                <div className="meal-grid">{sorted(result.nearby).map(card)}</div>
                 {result.near.length > 0 && (
                   <>
                     <div className="section-heading">
@@ -767,21 +760,23 @@ export default function Home() {
                 )}
               </>
             ) : (
-              <div className="notice">{result.coverage.message}</div>
+              <div className="notice" role="status">
+                <p>{result.coverage.message}</p>
+                {result.map.status !== 'unknown-zip' && (
+                  <button type="button" disabled={busy} onClick={() => search()}>
+                    {busy ? 'Searching…' : 'Retry location lookup'}
+                  </button>
+                )}
+              </div>
             )}
-            <RestaurantMap
-              key={`${applied.zip}:${applied.radius}`}
-              zip={applied.zip}
-              radius={applied.radius}
-              chains={[...new Set<string>([
-                ...result.strict, ...result.demo, ...sorted(result.near).slice(0, 8),
-              ].map((meal: any) => meal.restaurantId))].sort().join(',')}
-            />
+            {result.map.center && (
+              <RestaurantMap zip={applied.zip} radius={applied.radius} data={result.map} />
+            )}
           </section>
         )}
         <footer>
           Nutrition and menu availability can vary. National menu listings do
-          not confirm branch stock.<span>Local preview · Location demo</span>
+          not confirm branch stock.
         </footer>
       </main>
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>

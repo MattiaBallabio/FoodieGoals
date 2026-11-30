@@ -1,3 +1,5 @@
+import type { MapBranch } from './restaurant-map.ts';
+
 export const nutrients = [
   'calories',
   'protein',
@@ -180,6 +182,30 @@ export function rank(meals: any[], filters: Filters) {
     );
   });
 }
+export function matchNearbyMeals(meals: any[], filters: Filters, branches: MapBranch[]) {
+  const closest = new Map<string, MapBranch>();
+  for (const branch of branches) {
+    if (!Number.isFinite(branch.distance) || branch.distance > filters.radius) continue;
+    const previous = closest.get(branch.restaurantId);
+    if (!previous || branch.distance < previous.distance) closest.set(branch.restaurantId, branch);
+  }
+
+  const nearby: any[] = [];
+  const near: any[] = [];
+  for (const meal of meals) {
+    const branch = closest.get(meal.restaurantId);
+    if (!branch || !matchesCategories(meal, filters)) continue;
+    const nutrition = evaluate(meal, filters);
+    const result = { ...meal, ...nutrition, distance: branch.distance, location: branch };
+    (nutrition.misses.length ? near : nearby).push(result);
+  }
+  return { nearby: rank(nearby, filters), near: rank(near, filters) };
+}
+
+function matchesCategories(meal: { categories: string[] }, filters: Filters) {
+  return !filters.categories.length || meal.categories.some((category) => filters.categories.includes(category));
+}
+
 export function matchMeals(
   meals: any[],
   filters: Filters,
@@ -189,11 +215,7 @@ export function matchMeals(
     near: any[] = [],
     demo: any[] = [];
   for (const meal of meals) {
-    if (
-      filters.categories.length &&
-      !meal.categories.some((c: string) => filters.categories.includes(c))
-    )
-      continue;
+    if (!matchesCategories(meal, filters)) continue;
     const branch = locations
       .filter(
         (l) =>

@@ -1,6 +1,23 @@
 # FoodieGoals manual checklist
 
-## Current verification — interface and calorie bounds, September 8, 2026
+## US ZIP and branch search
+
+Use the [developer guide](docs/DEVELOPER_GUIDE.md) to install and seed the local app. The HTTP and browser suites exercise the full search flow with a test-only location provider:
+
+1. From `app`, run `node tests/support/location-fixture.mjs` in a separate terminal.
+2. Add the following temporary bindings to `app/.dev.vars`. Keep local bindings out of Git.
+
+   ```dotenv
+   FOODIE_ZIP_BASE_URL=http://127.0.0.1:3077/us/
+   FOODIE_OVERPASS_URL=http://127.0.0.1:3077/overpass
+   ```
+
+3. Restart the local server and run `node scripts/local.mjs api` from `app`. The browser flow in `app/tests/browser-flow.mjs` also uses these fixtures.
+4. Remove the test bindings and restart the app after checking the results.
+
+Try `90210`, `99501`, and `96813` for ZIPs outside the original demo. With the fixture, `82930` returns no mapped branches, `00501` simulates a branch-service outage, and `00000` is unmapped. Fixture branch names and locations are synthetic.
+
+## Interface and calorie bounds verification — September 8, 2026
 
 - 41 passing automated checks: 32 unit/data/map tests and 9 HTTP/API tests. TypeScript and production build pass.
 - Browser checks passed for exact Minimum calories / Maximum calories labels, reversed and missing-input errors, equal bounds (500/500), 44512 quick-select/results, and editing filters. The existing default search/details/favorites flow also passed.
@@ -11,22 +28,22 @@
 
 Added and verified the Boardman / Youngstown quick-select and sourced ZIP center. All 34 unit/API tests, TypeScript, and build passed. Browser search and saved-meal regression flow passed; 44512 returned 11 mapped branches within ten miles, loaded tiles and working Google Maps destination links, with no page errors or mobile overflow. Live counts may change.
 
-Use [the developer guide](docs/DEVELOPER_GUIDE.md) for local setup. Test ZIP `02108` preserves its leading zero. Demo ZIPs `44512` and `10001` also work. Community-mapped branches do not confirm availability of specific meals.
+Use [the developer guide](docs/DEVELOPER_GUIDE.md) for local setup. ZIP `02108` preserves its leading zero. `44512` and `10001` are also useful quick checks. Community-mapped branches do not confirm availability of specific meals.
 
 | Check | Steps and expected result |
 |---|---|
-| Calories only | Minimum 500, maximum 700; leave optional inputs blank; Anything; 02108; 10 miles. Nutrition demo matches are 500–700 calories inclusive. Strict matches remain 0 because meal-to-branch availability is unverified. |
+| Calories only | Minimum 500, maximum 700; leave optional inputs blank; Anything; 02108; 10 miles. Nutrition matches from nearby mapped chains are 500–700 calories inclusive. |
 | Optional minimums | Protein 30 minimum; fiber 5 minimum. Every nutrition match has known values meeting both. |
 | Optional maximums | Carbs 80 maximum; fat 25 maximum. Every nutrition match stays at or below both. |
 | Range | Change protein to target 30 ±5. Every nutrition match has 25–35g inclusive. |
 | Blank vs zero | Protein blank adds no constraint. Protein maximum 0 is an actual zero limit and yields no nutrition matches in this seed. |
 | Validation | Empty, negative, fractional, or reversed calorie bounds; negative optional-nutrient tolerance; ZIP `2108` or `abcde`. A clear error appears; no search occurs. Calorie zero and equal bounds are valid. |
 | Multiple categories | Select Asian and Chicken; revisit step 1 and return. Selections and goals remain. Anything clears them. |
-| Unsupported location | ZIP 90210: clear coverage message, no results. Change radius: preserved in results, explicitly unverified in demo. |
+| Unmapped ZIP | ZIP 00000: clear ZIP lookup message and no results. |
 | Unknown nutrient | Minimum 500, maximum 500, Chicken. Two 8-count nugget entrées total 500 cal and 54g protein; fiber is unknown. Add fiber minimum 0 and this meal cannot be a nutrition match. |
 | Exact combined totals | Chicken brown rice bowl: 565 cal, 45g protein, 67g carbs, 11g fiber, 14.5g fat. Open details to inspect all five components. Historical-source note must be visible. |
 | Near matches | Minimum 600, maximum 600. Separate near section lists the exact calorie shortfall/excess; never a strict match badge. |
-| Sorting | Highest protein sorts nutrition matches descending. Closest calorie match sorts distance from the midpoint of the bounds. Distance is disabled without verified meal branches. |
+| Sorting | Highest protein sorts nutrition matches descending. Closest calorie match sorts distance from the midpoint of the bounds. Nearest mapped branch sorts by straight-line distance from the ZIP center. |
 | Favorites | Save a meal; refresh; open Saved meals. Meal remains. Unsave removes it. |
 | Keyboard | Tab through controls; Enter activates buttons and selects; arrows choose options; Escape closes details; visible focus stays within the dialog until it closes. |
 | Responsive | 390px phone, 768px tablet, and 1280px desktop. No horizontal page scrolling; nutrient controls fit; details table can scroll horizontally. |

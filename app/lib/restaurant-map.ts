@@ -1,5 +1,5 @@
 import centers from '../data/zip-centers.json' with { type: 'json' };
-import { milesFromZipCenter } from './location.ts';
+import { lookupUSZip, milesFromZipCenter } from './location.ts';
 
 export const mapChains = {
   panda: 'Panda Express',
@@ -69,31 +69,33 @@ export function parseBranches(elements: any[], center: Point, radius: number, ch
   return result.sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
 }
 
-// Fixed endpoints; only validated ZIP/radius/chain values enter provider queries.
-export async function loadRestaurantMap(zip: string, radius: number, chains: ChainId[], fetcher: typeof fetch = fetch): Promise<MapResult> {
+// Endpoints are configured on the server. Only validated ZIP, radius, and chain values enter queries.
+export async function loadRestaurantMap(
+  zip: string,
+  radius: number,
+  chains: ChainId[],
+  fetcher: typeof fetch = fetch,
+  providers: { zipBaseUrl?: string; overpassUrl?: string } = {},
+): Promise<MapResult> {
   const checked = new Date().toISOString();
   let center = (centers as Record<string, Point & { city: string }>)[zip] ?? null;
   if (!center) {
     try {
-      const response = await fetcher(`https://api.zippopotam.us/us/${zip}`, { signal: AbortSignal.timeout(5000) });
-      if (response.status === 404) return { center: null, branches: [], status: 'unknown-zip', checked };
-      if (!response.ok) throw Error('ZIP provider unavailable');
-      const data: any = await response.json();
-      const place = data.places?.[0];
-      const point = { latitude: Number(place?.latitude), longitude: Number(place?.longitude) };
-      if (!isPoint(point) || !place?.['place name']) throw Error('Invalid ZIP coordinates');
-      center = { ...point, city: `${place['place name']}, ${place['state abbreviation']}` };
+      const place = await lookupUSZip(zip, fetcher, providers.zipBaseUrl);
+      if (!place) return { center: null, branches: [], status: 'unknown-zip', checked };
+      const { latitude, longitude, city, state } = place;
+      center = { latitude, longitude, city: `${city}, ${state}` };
     } catch { return { center: null, branches: [], status: 'zip-unavailable', checked }; }
   }
   if (!chains.length) return { center, branches: [], status: 'ok', checked };
   try {
     const names = chains.map(id => id === 'chipotle' ? 'Chipotle( Mexican Grill)?' : mapChains[id]).join('|');
     const around = `around:${Math.ceil(radius * 1609.344)},${center.latitude},${center.longitude}`;
-    const query = `[out:json][timeout:20][maxsize:134217728];(nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["brand"~"^(${names})$",i](${around});nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["name"~"^(${names})$",i](${around}););out center;`;
-    const response = await fetcher('https://overpass-api.de/api/interpreter', {
+    const query = `[out:json][timeout:8][maxsize:67108864];(nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["brand"~"^(${names})$",i](${around});nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["name"~"^(${names})$",i](${around}););out center;`;
+    const response = await fetcher(providers.overpassUrl ?? 'https://overpass-api.de/api/interpreter', {
       method: 'POST', body: new URLSearchParams({ data: query }),
       headers: { 'User-Agent': 'FoodieGoals-local-preview/0.1' },
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw Error('Branch provider unavailable');
     const data: any = await response.json();

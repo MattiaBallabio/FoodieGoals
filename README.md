@@ -7,15 +7,16 @@ FoodieGoals helps people compare restaurant meals using calorie and nutrient goa
 - Filter by calorie range, protein, carbs, fat, fiber, and meal category.
 - Compare ranked meals and view the included menu items, nutrition totals, and sources.
 - Save favorites in your browser.
-- View mapped restaurant branches and directions in the demo areas.
+- Search US ZIP codes for nearby catalog chains and view mapped branches and directions.
+- Log ordered meals and view daily nutrition totals in your browser.
 
-The catalog contains 30 meal combinations from Panda Express, Chick-fil-A, and Chipotle. Chipotle’s July 2022 nutrition data is marked as historical. Meal search supports ZIP codes `44512`, `10001`, and `02108`. Meal availability at mapped branches is unverified. [Catalog sources](app/data/verified.json) · [Map details](docs/RESTAURANT_MAP.md)
+The catalog contains 30 meal combinations from Panda Express, Chick-fil-A, and Chipotle. Chipotle’s July 2022 nutrition data is marked as historical. ZIP and branch coverage depends on the location providers. Meal availability at mapped branches is unverified. [Catalog sources](app/data/verified.json) · [Map details](docs/RESTAURANT_MAP.md)
 
 ## Potential next steps
 
-- Add a browser-local tracker for meals ordered, portions, and daily calorie totals.
+- Add portion controls to the browser-local meal log.
 - Explore exercise logging with partial or full completion and estimated calories burned.
-- Expand ZIP coverage, refresh older nutrition records, and apply the proposed 10% cutoff for near matches.
+- Refresh older nutrition records and apply the proposed 10% cutoff for near matches.
 
 ## Development
 

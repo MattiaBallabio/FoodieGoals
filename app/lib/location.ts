@@ -1,45 +1,34 @@
-import centers from '../data/zip-centers.json' with { type: 'json' };
-export interface LocationProvider {
-  lookup(
-    zip: string,
-  ): Promise<{
-    supported: boolean;
-    city?: string;
-    message: string;
-    locations: any[];
-  }>;
-}
-export class DemoLocationProvider implements LocationProvider {
-  async lookup(zip: string) {
-    const center = (centers as Record<string, any>)[zip],
-      city = center?.city;
-    return {
-      supported: !!city,
-      city,
-      zipCenter: center ?? null,
-      locations: [],
-      message: city
-        ? `Location demo · ${city}. These are national-menu examples. The map shows community-mapped branches separately; it does not confirm meal availability at those locations.`
-        : 'No location coverage for this ZIP yet. Try demo ZIP 44512, 10001, or 02108. We have not searched for nearby restaurants.',
-    };
-  }
-}
-export async function lookupUSZip(zip: string) {
+export async function lookupUSZip(
+  zip: string,
+  fetcher: typeof fetch = fetch,
+  baseUrl = 'https://api.zippopotam.us/us/',
+) {
   if (!/^\d{5}$/.test(zip)) throw Error('Invalid ZIP');
-  const response = await fetch(`https://api.zippopotam.us/us/${zip}`, {
+  const source = new URL(zip, baseUrl).href;
+  const response = await fetcher(source, {
     signal: AbortSignal.timeout(5000),
   });
   if (response.status === 404) return null;
   if (!response.ok) throw Error('ZIP lookup temporarily unavailable');
   const data: any = await response.json();
-  const place = data.places[0];
+  const place = data.places?.[0];
+  const latitude = Number(place?.latitude);
+  const longitude = Number(place?.longitude);
+  if (
+    typeof place?.['place name'] !== 'string' || !place['place name'].trim() ||
+    typeof place['state abbreviation'] !== 'string' || !place['state abbreviation'].trim() ||
+    (typeof place.latitude !== 'number' && (typeof place.latitude !== 'string' || !place.latitude.trim())) ||
+    (typeof place.longitude !== 'number' && (typeof place.longitude !== 'string' || !place.longitude.trim())) ||
+    !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+    !Number.isFinite(longitude) || Math.abs(longitude) > 180
+  ) throw Error('Invalid ZIP coordinates');
   return {
     zip,
     city: place['place name'],
     state: place['state abbreviation'],
-    latitude: Number(place.latitude),
-    longitude: Number(place.longitude),
-    source: `https://api.zippopotam.us/us/${zip}`,
+    latitude,
+    longitude,
+    source,
   };
 }
 export function milesFromZipCenter(

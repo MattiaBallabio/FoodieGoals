@@ -1,6 +1,16 @@
-import { validateFilters, matchMeals } from '@/lib/matching';
-import { DemoLocationProvider } from '@/lib/location';
+import { validateFilters, matchNearbyMeals } from '@/lib/matching';
+import { mapChains, type ChainId } from '@/lib/restaurant-map';
+import { getRestaurantMap } from '@/lib/nearby-restaurants';
 import { getMeals } from '@/lib/database';
+
+const chains = (Object.keys(mapChains) as ChainId[]).sort();
+const coverageMessages = {
+  ok: '',
+  'unknown-zip': 'We could not map this ZIP code. Check it or try another nearby ZIP.',
+  'zip-unavailable': 'The ZIP lookup is temporarily unavailable. Please try again.',
+  'branches-unavailable': 'The restaurant lookup is temporarily unavailable. Please try again.',
+};
+
 export async function POST(request: Request) {
   let filters;
   try {
@@ -18,13 +28,23 @@ export async function POST(request: Request) {
     );
   }
   try {
-    const coverage = await new DemoLocationProvider().lookup(filters.zip);
-    if (!coverage.supported)
-      return Response.json({ coverage, strict: [], demo: [], near: [] });
-    const meals = await getMeals();
+    const map = await getRestaurantMap(filters.zip, filters.radius, chains);
+    if (!map) return Response.json({ error: 'Location lookup is busy. Please try again shortly.' }, { status: 503 });
+    const matches = map.status === 'ok' && map.branches.length
+      ? matchNearbyMeals(await getMeals(), filters, map.branches)
+      : { nearby: [], near: [] };
     return Response.json({
-      coverage,
-      ...matchMeals(meals, filters, coverage.locations),
+      coverage: {
+        supported: map.status === 'ok',
+        city: map.center?.city,
+        zipCenter: map.center,
+        message: coverageMessages[map.status],
+      },
+      map,
+      // A mapped branch establishes nearby chain presence. Strict matches require verified item availability.
+      strict: [],
+      demo: [],
+      ...matches,
     });
   } catch (e) {
     console.error('Search database failure', e);

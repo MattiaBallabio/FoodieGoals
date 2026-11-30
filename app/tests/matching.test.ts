@@ -6,10 +6,11 @@ import {
   totalNutrition,
   evaluate,
   matchMeals,
+  matchNearbyMeals,
   rank,
   nutrients,
 } from '../lib/matching.ts';
-import { DemoLocationProvider, milesFromZipCenter } from '../lib/location.ts';
+import { milesFromZipCenter } from '../lib/location.ts';
 import { validateData, toSQL } from '../scripts/import.mjs';
 const base = () => ({
   calories: { min: 500, max: 700 },
@@ -156,23 +157,24 @@ test('stable ranking and unknown protein last', () => {
     'a',
   );
 });
-test('leading-zero ZIP preserved, unsupported coverage honest', async () => {
+test('leading-zero ZIP is preserved and identical coordinates have zero distance', () => {
   assert.equal(validateFilters(base()).zip, '02108');
-  assert.equal(
-    (await new DemoLocationProvider().lookup('02108')).supported,
-    true,
-  );
-  assert.equal(
-    (await new DemoLocationProvider().lookup('90210')).supported,
-    false,
-  );
-  assert.equal(
-    milesFromZipCenter(
-      { latitude: 0, longitude: 0 },
-      { latitude: 0, longitude: 0 },
-    ),
-    0,
-  );
+  assert.equal(milesFromZipCenter({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0 }), 0);
+});
+test('nearby matching only includes mapped chains in radius and uses the nearest branch', () => {
+  const filters = validateFilters(base());
+  const panda = { ...meal, restaurantId: 'panda' };
+  const branch = { id: 'first', latitude: 0, longitude: 0, name: 'Panda Express', address: 'Test', source: 'https://www.openstreetmap.org/node/1', restaurantId: 'panda' as const, distance: 10 };
+  const { nearby, near } = matchNearbyMeals([
+    panda, { ...panda, id: 'high-cal', totals: { ...meal.totals, calories: 900 } },
+    { ...meal, id: 'unmapped', restaurantId: 'chipotle' },
+  ], filters, [
+    branch, { ...branch, id: 'closer', distance: 2 },
+    { ...branch, restaurantId: 'chipotle', distance: 10.1 },
+  ]);
+  assert.deepEqual(nearby.map((result) => [result.id, result.location.id]), [['a', 'closer']]);
+  assert.deepEqual(near.map((result) => result.id), ['high-cal']);
+  assert.equal(matchNearbyMeals([panda], filters, [branch]).nearby.length, 1);
 });
 const data = JSON.parse(readFileSync('data/verified.json', 'utf8'));
 test('30 sourced meals; no cross-restaurant components; totals fixture', () => {

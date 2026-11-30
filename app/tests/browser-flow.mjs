@@ -55,6 +55,8 @@ export async function runBrowserFlow(tab) {
   assert(dom.includes('Near matches'), 'Near matches missing');
   assert(dom.indexOf('Nutrition matches') < dom.indexOf('Find a restaurant'), 'Map appeared before the meal results');
   assert(dom.includes('Sample image'), 'Meal preview label is missing');
+  assert(!dom.includes('Local preview · Location demo'), 'Obsolete preview footer remains');
+  assert(dom.includes('Nearest mapped branch'), 'Nearby branch distance is missing from meal cards');
   const name = 'Orange Chicken + Super Greens';
   const save = p.getByRole('button', { name: 'Save ' + name, exact: true });
   const alreadySaved = !(await save.isVisible());
@@ -81,5 +83,5 @@ export async function runBrowserFlow(tab) {
     await p
       .getByRole('button', { name: 'Unsave ' + name, exact: true })
       .click();
-  return 'Passed: three-step search, ZIP, strict/demo/near, details totals, favorites after refresh.';
+  return 'Passed: three-step search, ZIP, nearby nutrition/near matches, details totals, favorites after refresh.';
 }
