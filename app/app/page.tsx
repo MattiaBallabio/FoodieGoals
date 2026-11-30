@@ -17,6 +17,7 @@ import {
 import { categories, nutrients, rank } from '@/lib/matching';
 import { RestaurantName } from '@/components/restaurant-name';
 import { RestaurantMap } from '@/components/restaurant-map';
+import { MealLog, OrderButton } from '@/components/meal-log';
 const emojis = ['🍕', '🍜', '🍔', '🍗', '🌮', '🥪', '🥗', '🧀'];
 const initial = {
   calories: { min: '500', max: '700' },
@@ -101,6 +102,7 @@ export default function Home() {
     [detail, setDetail] = useState<any>(null),
     [storageError, setStorageError] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const mealLogReturn = useRef('search');
   const savedRequestPending = useRef(false);
   useEffect(() => {
     setReady(true);
@@ -315,9 +317,12 @@ export default function Home() {
         </a>
         <span>Checked {meal.components[0].item.checked}</span>
       </div>
-      <button className="detail-button" onClick={() => setDetail(meal)}>
-        Meal details <span>↗</span>
-      </button>
+      <div className="meal-actions">
+        <button className="detail-button" onClick={() => setDetail(meal)}>
+          Meal details <span>↗</span>
+        </button>
+        <OrderButton meal={meal} />
+      </div>
     </article>
   );
   return (
@@ -340,9 +345,19 @@ export default function Home() {
         <span className="header-note">
           A little intention. A great next bite.
         </span>
-        <button onClick={showSaved}>
-          ♡ Saved meals <span className="count">{favorites.length}</span>
-        </button>
+        <nav className="header-actions" aria-label="Your meals">
+          <button onClick={showSaved}>
+            ♡ Saved meals <span className="count">{favorites.length}</span>
+          </button>
+          <button onClick={() => {
+            if (screen === 'log') return;
+            mealLogReturn.current = screen;
+            setError('');
+            setScreen('log');
+          }}>
+            Meal log
+          </button>
+        </nav>
       </header>
       <main id="main" data-ready={ready} className={screen === 'search' ? undefined : 'meal-screen'}>
         {screen === 'search' && (
@@ -638,6 +653,15 @@ export default function Home() {
               </div>
             </aside>
           </div>
+        ) : screen === 'log' ? (
+          <section>
+            <div className="results-heading">
+              <h1 ref={titleRef} tabIndex={-1}>Meal log</h1>
+              <button onClick={() => setScreen(mealLogReturn.current)}>← Back to meals</button>
+            </div>
+            <p>Your logged meals and estimated nutrition are saved in this browser.</p>
+            <MealLog />
+          </section>
         ) : screen === 'saved' ? (
           <section>
             <div className="results-heading">
@@ -822,11 +846,14 @@ export default function Home() {
                 Unknown nutrition is not zero. Branch availability is
                 unverified. Nutrition and portions can vary.
               </p>
-              <button onClick={() => toggle(detail.id)}>
-                {favorites.includes(detail.id)
-                  ? '♥ Saved — remove'
-                  : '♡ Save meal'}
-              </button>
+              <div className="meal-actions">
+                <button onClick={() => toggle(detail.id)}>
+                  {favorites.includes(detail.id)
+                    ? '♥ Saved — remove'
+                    : '♡ Save meal'}
+                </button>
+                <OrderButton key={detail.id} meal={detail} />
+              </div>
             </>
           )}
         </DialogContent>
