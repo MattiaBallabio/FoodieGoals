@@ -1,5 +1,7 @@
 import { env } from 'cloudflare:workers';
+import { branchDirectory } from './branch-directory.ts';
 import { loadRestaurantMap, type ChainId, type MapResult } from './restaurant-map.ts';
+import { findZipCenter } from './zip-directory.ts';
 
 const cache = new Map<string, { expires: number; data: MapResult }>();
 const pending = new Map<string, Promise<MapResult>>();
@@ -15,7 +17,9 @@ export async function getRestaurantMap(zip: string, radius: number, chains: Chai
 
   const task = loadRestaurantMap(zip, radius, chains, fetch, {
     zipBaseUrl: providers.FOODIE_ZIP_BASE_URL,
+    findZipCenter: providers.FOODIE_ZIP_BASE_URL ? undefined : findZipCenter,
     overpassUrl: providers.FOODIE_OVERPASS_URL,
+    directory: branchDirectory,
   });
   pending.set(key, task);
   try {

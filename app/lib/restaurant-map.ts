@@ -1,5 +1,4 @@
 import centers from '../data/zip-centers.json' with { type: 'json' };
-import fallbackData from '../data/fallback-branches.json' with { type: 'json' };
 import { lookupUSZip, milesFromZipCenter } from './location.ts';
 
 export const mapChains = {
@@ -9,17 +8,22 @@ export const mapChains = {
 } as const;
 export type ChainId = keyof typeof mapChains;
 export type Point = { latitude: number; longitude: number };
+type ZipCenter = Point & { city: string };
 export type MapBranch = Point & {
   id: string; restaurantId: ChainId; name: string; address: string;
   distance: number; source: string;
 };
-const fallbackBranches = fallbackData as Omit<MapBranch, 'distance' | 'name'>[];
+export type BranchDirectory = {
+  checked: string;
+  find(center: Point, radius: number, chains: ChainId[]): MapBranch[];
+};
 
 export type MapResult = {
-  center: (Point & { city: string }) | null;
+  center: ZipCenter | null;
   branches: MapBranch[];
   status: 'ok' | 'limited-branches' | 'unknown-zip' | 'zip-unavailable' | 'branches-unavailable';
   checked: string;
+  branchSource?: 'directory' | 'openstreetmap';
 };
 export function isPoint(p: any): p is Point {
   return typeof p?.latitude === 'number' && Number.isFinite(p.latitude) &&
@@ -78,10 +82,16 @@ export async function loadRestaurantMap(
   radius: number,
   chains: ChainId[],
   fetcher: typeof fetch = fetch,
-  providers: { zipBaseUrl?: string; overpassUrl?: string } = {},
+  providers: {
+    zipBaseUrl?: string;
+    findZipCenter?: (zip: string) => ZipCenter | null;
+    overpassUrl?: string;
+    directory?: BranchDirectory;
+  } = {},
 ): Promise<MapResult> {
   const checked = new Date().toISOString();
-  let center = (centers as Record<string, Point & { city: string }>)[zip] ?? null;
+  let center = (centers as Partial<Record<string, ZipCenter>>)[zip]
+    ?? providers.findZipCenter?.(zip) ?? null;
   if (!center) {
     try {
       const place = await lookupUSZip(zip, fetcher, providers.zipBaseUrl);
@@ -91,29 +101,36 @@ export async function loadRestaurantMap(
     } catch { return { center: null, branches: [], status: 'zip-unavailable', checked }; }
   }
   if (!chains.length) return { center, branches: [], status: 'ok', checked };
+  const { overpassUrl, directory } = providers;
+  if (!overpassUrl) {
+    if (!directory) return { center, branches: [], status: 'branches-unavailable', checked };
+    return {
+      center, branches: directory.find(center, radius, chains), status: 'ok',
+      checked: directory.checked, branchSource: 'directory',
+    };
+  }
   try {
     const names = chains.map(id => id === 'chipotle' ? 'Chipotle( Mexican Grill)?' : mapChains[id]).join('|');
     const around = `around:${Math.ceil(radius * 1609.344)},${center.latitude},${center.longitude}`;
     const query = `[out:json][timeout:8][maxsize:67108864];(nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["brand"~"^(${names})$",i](${around});nwr["amenity"~"^(fast_food|restaurant|food_court)$"]["name"~"^(${names})$",i](${around}););out center;`;
-    const response = await fetcher(providers.overpassUrl ?? 'https://overpass-api.de/api/interpreter', {
+    const response = await fetcher(overpassUrl, {
       method: 'POST', body: new URLSearchParams({ data: query }),
-      headers: { 'User-Agent': 'FoodieGoals-local-preview/0.1' },
+      headers: { 'User-Agent': 'FoodieGoals/0.1' },
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw Error('Branch provider unavailable');
     const data: any = await response.json();
     // A timed-out Overpass response may contain partial results; don't call it complete.
     if (data.remark || !Array.isArray(data.elements)) throw Error('Incomplete location response');
-    return { center, branches: parseBranches(data.elements, center, radius, chains), status: 'ok', checked };
+    return {
+      center, branches: parseBranches(data.elements, center, radius, chains),
+      status: 'ok', checked, branchSource: 'openstreetmap',
+    };
   } catch {
-    const branches = fallbackBranches
-      .filter(({ restaurantId }) => chains.includes(restaurantId))
-      .map((branch) => ({
-        ...branch, name: mapChains[branch.restaurantId],
-        distance: milesFromZipCenter(center, branch),
-      }))
-      .filter(({ distance }) => distance <= radius)
-      .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
-    return { center, branches, status: branches.length ? 'limited-branches' : 'branches-unavailable', checked };
+    if (!directory) return { center, branches: [], status: 'branches-unavailable', checked };
+    return {
+      center, branches: directory.find(center, radius, chains), status: 'limited-branches',
+      checked: directory.checked, branchSource: 'directory',
+    };
   }
 }

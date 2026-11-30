@@ -10,7 +10,7 @@ FoodieGoals helps people compare restaurant meals using calorie and nutrient goa
 - Search US ZIP codes for nearby catalog chains and view mapped branches and directions.
 - Log ordered meals and view daily nutrition totals in your browser.
 
-The catalog contains 30 meal combinations from Panda Express, Chick-fil-A, and Chipotle. Chipotle’s July 2022 nutrition data is marked as historical. ZIP and branch coverage depends on the location providers. Meal availability at mapped branches is unverified. [Catalog sources](app/data/verified.json) · [Map details](docs/RESTAURANT_MAP.md)
+The catalog contains 30 meal combinations from Panda Express, Chick-fil-A, and Chipotle. Chipotle’s July 2022 nutrition data is marked as historical. Nearby searches use a bundled directory of US ZIP centers and the three catalog chains. ZIPs absent from the directory are looked up online. Meal availability at mapped branches is unverified. [Catalog sources](app/data/verified.json) · [Map details](docs/RESTAURANT_MAP.md)
 
 ## Potential next steps
 

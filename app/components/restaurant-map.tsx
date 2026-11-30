@@ -68,6 +68,6 @@ export function RestaurantMap({ zip, radius, data }: { zip: string; radius: numb
         </li>)}</ol>
       </details>
     </>}
-    <p className="hint map-credit">{data.status === 'limited-branches' ? 'Map data © ' : 'Map and location data © '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors (ODbL)</a>. ZIP centers: Zippopotam.us. Map providers receive the requested area; Google Maps opens only when you follow a link.</p>
+    <p className="hint map-credit">{data.branchSource === 'openstreetmap' ? 'Map and location data © ' : 'Map data © '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors (ODbL)</a>. {data.branchSource === 'directory' && <>Branch directory: <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noopener noreferrer">All the Places</a> ({data.checked}). </>}ZIP centers: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> and Zippopotam.us. Map providers receive the requested area; Google Maps opens only when you follow a link.</p>
   </section>;
 }

@@ -25,7 +25,9 @@ const filters = {
 
 function createCatalog(t) {
   const sqlite = new DatabaseSync(':memory:');
+  env.FOODIE_OVERPASS_URL = 'https://example.test/overpass';
   t.after(() => {
+    delete env.FOODIE_OVERPASS_URL;
     delete env.DB;
     sqlite.close();
   });
@@ -87,9 +89,6 @@ function search(criteria) {
 test('C01 search returns ranked nearby meals and shared map data outside the old demo ZIPs', async (t) => {
   const { sqlite, prepare, fetcher } = createCatalog(t);
   fetcher.mock.mockImplementation(async (url) => {
-    if (String(url).endsWith('/90210')) {
-      return Response.json({ places: [{ latitude: '34.1', longitude: '-118.4', 'place name': 'Beverly Hills', 'state abbreviation': 'CA' }] });
-    }
     assert.match(String(url), /overpass/);
     return Response.json({ elements: [{
       type: 'node', id: 1, lat: 34.1, lon: -118.4,
@@ -131,7 +130,7 @@ test('C01 search returns ranked nearby meals and shared map data outside the old
   ]);
   assert.ok(prepare.mock.callCount() > 0);
   await search({ zip: '90210', sort: 'distance' });
-  assert.equal(fetcher.mock.callCount(), 2);
+  assert.equal(fetcher.mock.callCount(), 1);
 });
 
 test('C02 search rejects invalid criteria before coverage or catalog reads', async (t) => {
@@ -162,17 +161,19 @@ test('C03 search returns empty groups for an unmapped ZIP without reading the ca
   assert.equal(prepare.mock.callCount(), 0);
 });
 
-test('Empty branch data and provider outages return distinct statuses without reading the catalog', async (t) => {
+test('Empty live branch data skips the catalog and a live outage uses the directory', async (t) => {
   const { prepare, fetcher } = createCatalog(t);
   fetcher.mock.mockImplementation(async () => Response.json({ elements: [] }));
   const empty = await (await search({ radius: 5 })).json();
+  assert.equal(prepare.mock.callCount(), 0);
   fetcher.mock.mockImplementation(async () => new Response('', { status: 503 }));
   const failed = await (await search({ radius: 25 })).json();
   assert.equal(empty.map.status, 'ok');
   assert.deepEqual(empty.nearby, []);
-  assert.equal(failed.map.status, 'branches-unavailable');
-  assert.deepEqual(failed.nearby, []);
-  assert.equal(prepare.mock.callCount(), 0);
+  assert.equal(failed.map.status, 'limited-branches');
+  assert.equal(failed.map.branchSource, 'directory');
+  assert.ok(failed.map.branches.length);
+  assert.ok(prepare.mock.callCount() > 0);
 });
 
 test('Provider outage still returns meals tied to sourced branches near both Ohio ZIPs', async (t) => {

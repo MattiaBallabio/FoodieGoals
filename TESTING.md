@@ -15,7 +15,7 @@ Use the [developer guide](docs/DEVELOPER_GUIDE.md) to install and seed the local
 3. Restart the local server and run `node scripts/local.mjs api` from `app`. The browser flow in `app/tests/browser-flow.mjs` also uses these fixtures.
 4. Remove the test bindings and restart the app after checking the results.
 
-Try `90210`, `99501`, and `96813` for ZIPs outside the original demo. With the fixture, `82930` returns no mapped branches, `00501` simulates a branch-service outage without fallback coverage, and `00000` is unmapped. ZIPs `44406` and `44512` trigger the outage and use the sourced Ohio fallback list. Branches returned by the test provider are synthetic.
+Try `90210`, `99501`, and `96813` for ZIPs outside the original demo. With the fixture, `82930` returns no live branches and `00000` is unmapped. ZIPs `43215`, `44406`, and `44512` trigger a branch-service outage and use the bundled directory. Branches returned by the test provider are synthetic. To test the default directories directly, leave both bindings unset and search one of the Ohio ZIPs.
 
 ## Interface and calorie bounds verification — September 8, 2026
 

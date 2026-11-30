@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 
 // Test-only provider for the local HTTP and browser suites. All branches are synthetic.
 const zips = {
+  '43215': [39.9671, -83.0044, 'Columbus', 'OH'],
   '90210': [34.0901, -118.4065, 'Beverly Hills', 'CA'],
   '99501': [61.2167, -149.889, 'Anchorage', 'AK'],
   '96813': [21.315, -157.858, 'Honolulu', 'HI'],
@@ -29,7 +30,7 @@ createServer(async (req, res) => {
   const found = qry?.match(/around:(\d+),(-?[\d.]+),(-?[\d.]+)/);
   if (!found) { res.writeHead(400).end('{}'); return; }
   const [, , lat, lon] = found.map(Number);
-  if ([40.817, 41.0293, 41.0252].includes(lat)) {
+  if ([39.9671, 40.817, 41.0293, 41.0252].includes(lat)) {
     res.writeHead(503).end('{}');
     return;
   }

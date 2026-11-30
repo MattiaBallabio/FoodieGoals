@@ -6,7 +6,7 @@ import { getMeals } from '@/lib/database';
 const chains = (Object.keys(mapChains) as ChainId[]).sort();
 const coverageMessages = {
   ok: '',
-  'limited-branches': 'Live restaurant lookup is unavailable. Showing a limited set of branches from official restaurant listings.',
+  'limited-branches': 'Live restaurant lookup is unavailable. Showing results from the restaurant directory.',
   'unknown-zip': 'We could not map this ZIP code. Check it or try another nearby ZIP.',
   'zip-unavailable': 'The ZIP lookup is temporarily unavailable. Please try again.',
   'branches-unavailable': 'The restaurant lookup is temporarily unavailable. Please try again.',
