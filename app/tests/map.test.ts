@@ -42,6 +42,20 @@ test('provider failure keeps ZIP center and does not invent branches', async () 
   assert.deepEqual(result.branches, []);
   assert.equal((await loadRestaurantMap('90210', 5, [], failing)).status, 'zip-unavailable');
 });
+test('local fallback uses sourced branches within the radius and requested chains', async () => {
+  const failing = (async () => new Response('', { status: 503 })) as typeof fetch;
+  for (const zip of ['44406', '44512']) {
+    const result = await loadRestaurantMap(zip, 5, ['cfa', 'chipotle', 'panda'], failing);
+    assert.equal(result.status, 'limited-branches');
+    assert.ok(result.branches.length > 1);
+    assert.ok(result.branches.every((branch) => branch.distance <= 5));
+    assert.ok(result.branches.some((branch) => branch.restaurantId === 'cfa'));
+    const chipotle = await loadRestaurantMap(zip, 5, ['chipotle'], failing);
+    assert.ok(chipotle.branches.length);
+    assert.ok(chipotle.branches.every((branch) =>
+      branch.restaurantId === 'chipotle' && branch.source.startsWith('https://locations.chipotle.com/')));
+  }
+});
 test('empty, unknown ZIP, and partial provider responses are distinguished', async () => {
   assert.equal((await loadRestaurantMap('00000', 5, [], (async () => new Response('', { status: 404 })) as typeof fetch)).status, 'unknown-zip');
   const partial = (async () => Response.json({ elements: [node(1)], remark: 'timed out' })) as typeof fetch;

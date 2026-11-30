@@ -4,12 +4,14 @@ The results page has an interactive Leaflet map centered on the entered ZIP, a r
 
 ## Data and behavior
 
-- Stored ZIP centers for 44512, 10001, and 02108 are fast paths. Other five-digit US ZIPs are resolved on demand. Some valid ZIPs, including special-purpose ZIPs, may have no usable reference point in the configured provider. An unmapped ZIP, a provider outage, and an empty branch lookup have distinct statuses.
+- Stored ZIP centers for 44406, 44512, 10001, and 02108 are fast paths. Other five-digit US ZIPs are resolved on demand. Some valid ZIPs, including special-purpose ZIPs, may have no usable reference point in the configured provider. An unmapped ZIP, a provider outage, and an empty branch lookup have distinct statuses.
 - Branches come from OpenStreetMap through Overpass. Only recognized current amenity/name or brand tags with valid coordinates within the requested radius are retained. Building centers may be used; entrances, hours, and menu availability are not verified. Same-chain representations within approximately 40 meters are deduplicated, which can merge closely adjacent listings.
 - Only returned sourced coordinates become pins. Community data can be incomplete or stale. A successful empty lookup is not a guarantee that no branches exist. Partial/error responses are not presented as complete results. Mapped branches determine which catalog chains appear and which branch is closest. Branch stock remains unverified.
 - Google Maps links use exact destination coordinates and omit the origin so Google can ask for or use the user's starting location. The browser/app decides how to open them. No GPS permission, Google API key, or Google route calculation is used inside FoodieGoals.
 - ZIP and branch requests have five- and ten-second timeouts, respectively. A bounded cache keeps up to 100 responses per Worker instance. It reuses successful results for 15 minutes, unmapped ZIP responses for one minute, and provider failures for five seconds. Identical in-flight requests share work, with at most four distinct requests at once per instance. Changing nutrition filters reuses the radius lookup.
-- Pins and directions remain available in the list if map tiles fail. A branch lookup outage returns a retryable status and no local recommendations. External text is rendered as text, not popup HTML.
+- Pins and directions remain available in the list if map tiles fail. During an outage, a small fallback list of branches sourced from official listings covers parts of the Canfield and Boardman area. It uses the same chain and radius checks as the live results. The UI labels this limited coverage. Elsewhere, a branch lookup outage returns a retryable status. External text is rendered as text, not popup HTML.
+
+The fallback addresses were checked November 30, 2026. Chipotle and Chick-fil-A coordinates come from their official listings. The Panda Express pin uses a street-address estimate from the [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html).
 
 ## Licenses, service policy, and privacy
 

@@ -1,4 +1,5 @@
 import centers from '../data/zip-centers.json' with { type: 'json' };
+import fallbackData from '../data/fallback-branches.json' with { type: 'json' };
 import { lookupUSZip, milesFromZipCenter } from './location.ts';
 
 export const mapChains = {
@@ -12,10 +13,12 @@ export type MapBranch = Point & {
   id: string; restaurantId: ChainId; name: string; address: string;
   distance: number; source: string;
 };
+const fallbackBranches = fallbackData as Omit<MapBranch, 'distance' | 'name'>[];
+
 export type MapResult = {
   center: (Point & { city: string }) | null;
   branches: MapBranch[];
-  status: 'ok' | 'unknown-zip' | 'zip-unavailable' | 'branches-unavailable';
+  status: 'ok' | 'limited-branches' | 'unknown-zip' | 'zip-unavailable' | 'branches-unavailable';
   checked: string;
 };
 export function isPoint(p: any): p is Point {
@@ -102,5 +105,15 @@ export async function loadRestaurantMap(
     // A timed-out Overpass response may contain partial results; don't call it complete.
     if (data.remark || !Array.isArray(data.elements)) throw Error('Incomplete location response');
     return { center, branches: parseBranches(data.elements, center, radius, chains), status: 'ok', checked };
-  } catch { return { center, branches: [], status: 'branches-unavailable', checked }; }
+  } catch {
+    const branches = fallbackBranches
+      .filter(({ restaurantId }) => chains.includes(restaurantId))
+      .map((branch) => ({
+        ...branch, name: mapChains[branch.restaurantId],
+        distance: milesFromZipCenter(center, branch),
+      }))
+      .filter(({ distance }) => distance <= radius)
+      .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    return { center, branches, status: branches.length ? 'limited-branches' : 'branches-unavailable', checked };
+  }
 }

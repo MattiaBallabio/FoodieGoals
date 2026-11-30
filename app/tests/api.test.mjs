@@ -13,6 +13,19 @@ test('44512 returns nearby nutrition recommendations and its sourced map center'
   assert.equal(map.center.latitude, 41.0252);
   assert.equal(map.center.longitude, -80.6687);
 });
+test('Canfield and Boardman return sourced fallback meals during a branch outage', async () => {
+  for (const zip of ['44406', '44512']) {
+    const [status, data] = await search({ ...base, zip, radius: 5 });
+    assert.equal(status, 200);
+    assert.equal(data.map.status, 'limited-branches');
+    assert.match(data.coverage.message, /limited set of branches/);
+    assert.ok(data.nearby.length > 0);
+    for (const meal of data.nearby) {
+      assert.ok(meal.distance <= 5);
+      assert.ok(data.map.branches.some(({ id }) => id === meal.location.id));
+    }
+  }
+});
 test('a ZIP outside the original demo shares one branch set between results and map', async () => {
   const [status, data] = await search({ ...base, zip: '90210' });
   assert.equal(status, 200);

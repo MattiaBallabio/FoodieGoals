@@ -175,6 +175,21 @@ test('Empty branch data and provider outages return distinct statuses without re
   assert.equal(prepare.mock.callCount(), 0);
 });
 
+test('Provider outage still returns meals tied to sourced branches near both Ohio ZIPs', async (t) => {
+  const { sqlite, fetcher } = createCatalog(t);
+  fetcher.mock.mockImplementation(async () => new Response('', { status: 503 }));
+  addMeal(sqlite, 'panda-match', [{ quantity: 1, nutrients: { calories: 600 } }]);
+  for (const zip of ['44406', '44512']) {
+    const response = await search({ zip, radius: 10 });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.coverage.supported, true);
+    assert.equal(result.map.status, 'limited-branches');
+    assert.deepEqual(result.nearby.map(({ id }) => id), ['panda-match']);
+    assert.ok(result.map.branches.some(({ id }) => id === result.nearby[0].location.id));
+  }
+});
+
 test('C04 catalog joins a restaurant and two items and calculates meal totals', async (t) => {
   const { sqlite } = createCatalog(t);
   addMeal(sqlite, 'combo', [

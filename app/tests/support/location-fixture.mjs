@@ -29,7 +29,10 @@ createServer(async (req, res) => {
   const found = qry?.match(/around:(\d+),(-?[\d.]+),(-?[\d.]+)/);
   if (!found) { res.writeHead(400).end('{}'); return; }
   const [, , lat, lon] = found.map(Number);
-  if (lat === 40.817) { res.writeHead(503).end('{}'); return; }
+  if ([40.817, 41.0293, 41.0252].includes(lat)) {
+    res.writeHead(503).end('{}');
+    return;
+  }
   let elements = [];
   if (lat !== 41.268) {
     elements = [

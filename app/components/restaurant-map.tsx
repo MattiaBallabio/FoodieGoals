@@ -58,7 +58,7 @@ export function RestaurantMap({ zip, radius, data }: { zip: string; radius: numb
     </div>
     {data.center && <MapCanvas data={data} zip={zip} radius={radius} />}
     {!!data.branches.length && <>
-      <p className="hint">{data.branches.length} mapped locations for chains in the meal catalog. Zoom in to separate nearby pins, or use the address list below. Locations are community-maintained; confirm hours and meal availability before traveling.</p>
+      <p className="hint">{data.branches.length} mapped locations for chains in the meal catalog. Zoom in to separate nearby pins, or use the address list below. Check the listed source for hours and meal availability before traveling.</p>
       <details className="map-location-list"><summary>Restaurant addresses & directions ({data.branches.length})</summary>
         <ol>{data.branches.map((branch, index) => <li key={branch.id}>
           <strong>{index + 1}. {branch.name}</strong><span>{branch.address}</span>
@@ -68,6 +68,6 @@ export function RestaurantMap({ zip, radius, data }: { zip: string; radius: numb
         </li>)}</ol>
       </details>
     </>}
-    <p className="hint map-credit">Map and location data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors (ODbL)</a>. ZIP centers: Zippopotam.us. Map providers receive the requested area; Google Maps opens only when you follow a link.</p>
+    <p className="hint map-credit">{data.status === 'limited-branches' ? 'Map data © ' : 'Map and location data © '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors (ODbL)</a>. ZIP centers: Zippopotam.us. Map providers receive the requested area; Google Maps opens only when you follow a link.</p>
   </section>;
 }

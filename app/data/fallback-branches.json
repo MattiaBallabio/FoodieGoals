@@ -1,0 +1,34 @@
+[
+  {
+    "id": "chipotle-canfield",
+    "restaurantId": "chipotle",
+    "address": "4542 Boardman Canfield Rd, Canfield, OH 44406",
+    "latitude": 41.0253331,
+    "longitude": -80.7358268,
+    "source": "https://locations.chipotle.com/oh/canfield/4542-boardman-canfield-rd"
+  },
+  {
+    "id": "chipotle-boardman",
+    "restaurantId": "chipotle",
+    "address": "525 Boardman Poland Rd, Boardman, OH 44512",
+    "latitude": 41.0238073,
+    "longitude": -80.6435071,
+    "source": "https://locations.chipotle.com/oh/boardman/525-boardman-poland-rd"
+  },
+  {
+    "id": "cfa-boardman",
+    "restaurantId": "cfa",
+    "address": "480 Boardman-Canfield Rd, Youngstown, OH 44512",
+    "latitude": 41.02489,
+    "longitude": -80.67872,
+    "source": "https://www.chick-fil-a.com/locations/oh/boardman-oh"
+  },
+  {
+    "id": "panda-youngstown",
+    "restaurantId": "panda",
+    "address": "935 Windham Ct, Youngstown, OH 44512",
+    "latitude": 41.028382,
+    "longitude": -80.63603,
+    "source": "https://www.pandaexpress.com/locations/oh/youngstown/2692"
+  }
+]

@@ -1,4 +1,11 @@
 {
+  "44406": {
+    "city": "Canfield, OH",
+    "latitude": 41.0293,
+    "longitude": -80.7564,
+    "source": "https://api.zippopotam.us/us/44406",
+    "checked": "2026-11-30"
+  },
   "44512": {
     "city": "Youngstown, OH",
     "latitude": 41.0252,

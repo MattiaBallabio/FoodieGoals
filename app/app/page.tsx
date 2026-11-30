@@ -557,9 +557,8 @@ export default function Home() {
                       autoComplete="postal-code"
                       maxLength={5}
                       value={zip}
-                      placeholder="e.g. 44512"
+                      placeholder="5-digit ZIP"
                       onChange={(e) => setZip(e.target.value)}
-                      aria-describedby="location-help"
                     />
                     <label>Search radius</label>
                     <Choice
@@ -571,36 +570,6 @@ export default function Home() {
                         label: `${n} miles`,
                       }))}
                     />
-                    <div className="notice" id="location-help">
-                      <b>Search by US ZIP code</b>
-                      <p>
-                        Try{' '}
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => setZip('44512')}
-                        >
-                          44512
-                        </button>{' '}
-                        (Boardman / Youngstown),{' '}
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => setZip('10001')}
-                        >
-                          10001
-                        </button>{' '}
-                        (New York) or{' '}
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => setZip('02108')}
-                        >
-                          02108
-                        </button>{' '}
-                        (Boston), or enter your own ZIP. We look for branches of the chains in our meal catalog within your selected radius.
-                      </p>
-                    </div>
                   </>
                 )}
                 <div className="form-actions">
@@ -715,6 +684,9 @@ export default function Home() {
                   Showing catalog meals from chains mapped near {result.coverage.city}. Meal availability at individual branches is unverified.{' '}
                   <a href="#restaurant-map-title">Map and directions</a>
                 </p>
+                {result.coverage.message && (
+                  <p role="status" className="hint">{result.coverage.message}</p>
+                )}
                 <div className="sort-row">
                   <span>Sort by</span>
                   <Choice

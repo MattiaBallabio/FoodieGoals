@@ -20,11 +20,13 @@ export async function runCalorieBoundsFlow(tab) {
   await maximum.fill('500');
   await next.click();
   await p.getByRole('button', { name: 'Next: your location →' }).click();
-  await p.getByRole('button', { name: '44512', exact: true }).click();
+  const zip = p.getByLabel('US ZIP code Required');
+  assert(!(await p.domSnapshot()).includes('Search by US ZIP code'), 'Obsolete ZIP help box is still shown');
+  await zip.fill('44512');
   await p.getByRole('button', { name: 'Find my meals', exact: true }).click();
   await p.getByRole('heading', { name: 'Meal results' }).waitFor({ state: 'visible' });
   const dom = await p.domSnapshot();
-  assert(dom.includes('44512'), '44512 shortcut did not reach the results');
+  assert(dom.includes('44512'), 'Entered ZIP 44512 did not reach the results');
   assert(dom.includes('Nutrition matches'), 'Exact calorie target failed to return a result section');
   assert(dom.includes('Two 8-count') || dom.includes('Double 8-count'), 'Expected exact 500-calorie meal is missing');
   await p.getByRole('button', { name: 'Edit filters', exact: true }).click();

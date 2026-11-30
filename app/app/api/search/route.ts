@@ -6,6 +6,7 @@ import { getMeals } from '@/lib/database';
 const chains = (Object.keys(mapChains) as ChainId[]).sort();
 const coverageMessages = {
   ok: '',
+  'limited-branches': 'Live restaurant lookup is unavailable. Showing a limited set of branches from official restaurant listings.',
   'unknown-zip': 'We could not map this ZIP code. Check it or try another nearby ZIP.',
   'zip-unavailable': 'The ZIP lookup is temporarily unavailable. Please try again.',
   'branches-unavailable': 'The restaurant lookup is temporarily unavailable. Please try again.',
@@ -30,12 +31,13 @@ export async function POST(request: Request) {
   try {
     const map = await getRestaurantMap(filters.zip, filters.radius, chains);
     if (!map) return Response.json({ error: 'Location lookup is busy. Please try again shortly.' }, { status: 503 });
-    const matches = map.status === 'ok' && map.branches.length
+    const supported = map.status === 'ok' || map.status === 'limited-branches';
+    const matches = map.branches.length
       ? matchNearbyMeals(await getMeals(), filters, map.branches)
       : { nearby: [], near: [] };
     return Response.json({
       coverage: {
-        supported: map.status === 'ok',
+        supported,
         city: map.center?.city,
         zipCenter: map.center,
         message: coverageMessages[map.status],
