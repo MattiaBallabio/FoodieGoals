@@ -15,6 +15,8 @@
     "test": "node --test tests/matching.test.ts tests/map.test.ts tests/assignment4-unit.test.ts",
     "test:component": "node --test tests/assignment4-component.test.mjs",
     "test:assignment4": "node --test tests/assignment4-unit.test.ts tests/assignment4-component.test.mjs",
+    "test:final:components": "node --test tests/assignment4-component.test.mjs tests/final-components.test.mjs",
+    "test:final:system": "node tests/final-system.mjs",
     "test:api": "node --test tests/api.test.mjs",
     "data:import": "node scripts/import.mjs",
     "db:migrate": "node scripts/local.mjs migrate"
@@ -57,6 +59,7 @@
     "oxfmt": "0.61.0",
     "oxlint": "1.76.0",
     "oxlint-tsgolint": "7.0.2001",
+    "playwright": "1.58.2",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vite": "8.0.13",

@@ -17,7 +17,7 @@ import {
 import { categories, nutrients, rank } from '@/lib/matching';
 import { RestaurantName } from '@/components/restaurant-name';
 import { RestaurantMap } from '@/components/restaurant-map';
-import { MealLog, OrderButton } from '@/components/meal-log';
+import { CalorieTracker, OrderButton } from '@/components/meal-log';
 const emojis = ['🍕', '🍜', '🍔', '🍗', '🌮', '🥪', '🥗', '🧀'];
 const initial = {
   calories: { min: '500', max: '700' },
@@ -102,7 +102,7 @@ export default function Home() {
     [detail, setDetail] = useState<any>(null),
     [storageError, setStorageError] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const mealLogReturn = useRef('search');
+  const trackerReturn = useRef('search');
   const savedRequestPending = useRef(false);
   useEffect(() => {
     setReady(true);
@@ -351,11 +351,11 @@ export default function Home() {
           </button>
           <button onClick={() => {
             if (screen === 'log') return;
-            mealLogReturn.current = screen;
+            trackerReturn.current = screen;
             setError('');
             setScreen('log');
           }}>
-            Meal log
+            Calorie tracker
           </button>
         </nav>
       </header>
@@ -623,11 +623,11 @@ export default function Home() {
         ) : screen === 'log' ? (
           <section>
             <div className="results-heading">
-              <h1 ref={titleRef} tabIndex={-1}>Meal log</h1>
-              <button onClick={() => setScreen(mealLogReturn.current)}>← Back to meals</button>
+              <h1 ref={titleRef} tabIndex={-1}>Calorie tracker</h1>
+              <button onClick={() => setScreen(trackerReturn.current)}>← Back to meals</button>
             </div>
-            <p>Your logged meals and estimated nutrition are saved in this browser.</p>
-            <MealLog />
+            <p>Your meals and workouts are saved in this browser.</p>
+            <CalorieTracker />
           </section>
         ) : screen === 'saved' ? (
           <section>
